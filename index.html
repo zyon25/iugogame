@@ -1,0 +1,260 @@
+<!DOCTYPE html>  <html lang="pt-BR">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1.0">  
+<title>IUGO — Jogo de Cartas</title>  
+<style>  
+@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Noto+Sans+JP:wght@400;700;900&display=swap');  :root {
+--bg:#0a0a12; --panel:#12121e; --border:#2a2a40;
+--fire:#ff4d1c; --water:#1cb8ff; --thunder:#f5d000;
+--wind:#00e5a0; --shadow:#9b30ff;
+--text:#f0f0ff; --muted:#6b6b90; --gold:#ffd700;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;min-height:100vh;overflow-x:hidden;position:relative;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 20% 10%,rgba(155,48,255,.12) 0%,transparent 60%),radial-gradient(ellipse 50% 30% at 80% 90%,rgba(255,77,28,.10) 0%,transparent 60%);pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px);pointer-events:none;z-index:999;}
+
+.screen{position:relative;z-index:1;min-height:100vh;}
+#s-menu{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px 20px;}
+#s-game{display:none;flex-direction:column;height:100vh;max-height:100vh;overflow:hidden;}
+#s-win{display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:40px 20px;text-align:center;}
+
+.logo{font-family:'Bangers',cursive;font-size:clamp(64px,14vw,130px);letter-spacing:8px;line-height:1;background:linear-gradient(135deg,#ff4d1c 0%,#f5d000 40%,#9b30ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 30px rgba(245,208,0,.4));animation:pulse-logo 3s ease-in-out infinite;}
+@keyframes pulse-logo{0%,100%{filter:drop-shadow(0 0 30px rgba(245,208,0,.4));}50%{filter:drop-shadow(0 0 60px rgba(245,208,0,.7));}}
+.logo-sub{font-family:'Bangers',cursive;font-size:15px;letter-spacing:6px;color:var(--muted);text-transform:uppercase;margin-top:-12px;}
+
+.preview-row{display:flex;gap:10px;justify-content:center;}
+.preview-card{width:52px;height:74px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;border:2px solid rgba(255,255,255,.15);box-shadow:0 8px 20px rgba(0,0,0,.5);animation:float-c 3s ease-in-out infinite;cursor:default;}
+.preview-card:nth-child(2){animation-delay:.5s;}.preview-card:nth-child(3){animation-delay:1s;}.preview-card:nth-child(4){animation-delay:1.5s;}.preview-card:nth-child(5){animation-delay:2s;}
+@keyframes float-c{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-8px) rotate(2deg);}}
+
+.config-panel{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:20px 26px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:16px;}
+.config-section{display:flex;flex-direction:column;gap:9px;}
+.config-label{font-family:'Bangers',cursive;font-size:15px;letter-spacing:3px;color:var(--gold);}
+.option-row{display:flex;gap:8px;flex-wrap:wrap;}
+.opt-btn{font-family:'Bangers',cursive;font-size:15px;letter-spacing:2px;padding:8px 16px;border-radius:11px;border:1.5px solid var(--border);background:rgba(255,255,255,.04);color:var(--muted);cursor:pointer;transition:all .18s;flex:1;min-width:56px;text-align:center;}
+.opt-btn:hover{border-color:var(--gold);color:var(--text);}
+.opt-btn.selected{border-color:var(--gold);color:var(--gold);background:rgba(255,215,0,.12);box-shadow:0 0 10px rgba(255,215,0,.3);}
+.diff-easy .opt-btn.selected{border-color:var(--wind);color:var(--wind);background:rgba(0,229,160,.12);box-shadow:0 0 10px rgba(0,229,160,.3);}
+.diff-medium .opt-btn.selected{border-color:var(--thunder);color:var(--thunder);background:rgba(245,208,0,.12);box-shadow:0 0 10px rgba(245,208,0,.3);}
+.diff-hard .opt-btn.selected{border-color:var(--fire);color:var(--fire);background:rgba(255,77,28,.12);box-shadow:0 0 10px rgba(255,77,28,.3);}
+.config-desc{font-size:11px;color:var(--muted);padding:4px 8px;border-left:2px solid var(--border);line-height:1.5;}
+
+.btn-start{font-family:'Bangers',cursive;font-size:24px;letter-spacing:4px;padding:13px 50px;border:none;border-radius:50px;background:linear-gradient(135deg,#ff4d1c,#f5d000);color:#000;cursor:pointer;box-shadow:0 4px 26px rgba(255,77,28,.5);transition:transform .15s,box-shadow .15s;}
+.btn-start:hover{transform:scale(1.06);box-shadow:0 8px 36px rgba(255,77,28,.8);}
+.btn-sec{background:var(--panel)!important;color:var(--text)!important;border:1px solid var(--border)!important;box-shadow:none!important;}
+
+.rules-toggle{font-size:12px;color:var(--muted);cursor:pointer;text-align:center;text-decoration:underline;text-underline-offset:3px;}
+.rules-box{max-width:460px;width:100%;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 20px;font-size:12px;line-height:1.8;color:var(--muted);display:none;}
+.rules-box h3{color:var(--gold);font-family:'Bangers',cursive;font-size:17px;letter-spacing:3px;margin-bottom:5px;}
+.rules-box span{color:var(--text);font-weight:700;}
+
+/* GAME */
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;gap:8px;}
+.logo-sm{font-family:'Bangers',cursive;font-size:22px;letter-spacing:4px;background:linear-gradient(135deg,#ff4d1c,#f5d000);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;flex-shrink:0;}
+.turn-ind{font-family:'Bangers',cursive;font-size:13px;letter-spacing:2px;padding:4px 11px;border-radius:20px;border:1.5px solid var(--border);color:var(--text);transition:all .3s;white-space:nowrap;}
+.turn-ind.you{border-color:var(--gold);color:var(--gold);box-shadow:0 0 10px rgba(255,215,0,.4);}
+.turn-ind.ai{border-color:var(--fire);color:var(--fire);}
+#iugo-btn{font-family:'Bangers',cursive;font-size:14px;letter-spacing:2px;padding:4px 14px;border-radius:20px;border:2px solid var(--gold);background:rgba(255,215,0,.12);color:var(--gold);cursor:pointer;display:none;animation:pulse-logo 1.5s infinite;}
+
+.arena{display:flex;flex-direction:column;flex:1;overflow:hidden;}
+
+.opponents-strip{display:flex;gap:5px;padding:5px 8px;background:rgba(0,0,0,.3);flex-shrink:0;overflow-x:auto;border-bottom:1px solid var(--border);scrollbar-width:none;}
+.opponents-strip::-webkit-scrollbar{display:none;}
+
+.opp-slot{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:5px 8px;min-width:82px;transition:border-color .3s,box-shadow .3s;flex-shrink:0;}
+.opp-slot.active-turn{border-color:var(--fire);box-shadow:0 0 10px rgba(255,77,28,.4);}
+.opp-slot.eliminated{opacity:.3;}
+.opp-header{display:flex;align-items:center;gap:5px;}
+.opp-avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid var(--border);}
+.opp-name{font-family:'Bangers',cursive;font-size:12px;letter-spacing:1px;}
+.opp-cards{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:140px;}
+.opp-card-back{width:16px;height:23px;border-radius:3px;background:linear-gradient(135deg,#1a1a2e,#2d2d4e);border:1px solid var(--border);flex-shrink:0;}
+.opp-count{font-size:9px;color:var(--muted);}
+.diff-badge{font-size:8px;padding:1px 5px;border-radius:8px;font-family:'Bangers',cursive;letter-spacing:1px;}
+.diff-badge.easy{background:rgba(0,229,160,.2);color:var(--wind);}
+.diff-badge.medium{background:rgba(245,208,0,.2);color:var(--thunder);}
+.diff-badge.hard{background:rgba(255,77,28,.2);color:var(--fire);}
+
+.table-zone{flex:1;display:flex;align-items:center;justify-content:center;gap:34px;position:relative;min-height:0;}
+.table-zone::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(155,48,255,.06) 0%,transparent 70%);pointer-events:none;}
+
+.deck-pile{width:66px;height:92px;border-radius:11px;background:linear-gradient(135deg,#1a1a2e,#2d2d4e);border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;box-shadow:4px 4px 14px rgba(0,0,0,.6),0 0 0 1px rgba(155,48,255,.3);transition:transform .15s,box-shadow .15s;}
+.deck-pile:hover{transform:scale(1.05);box-shadow:4px 4px 20px rgba(0,0,0,.8),0 0 18px rgba(155,48,255,.5);}
+.deck-pile::before{content:'';position:absolute;inset:4px;border-radius:8px;background:repeating-linear-gradient(45deg,transparent,transparent 4px,rgba(155,48,255,.08) 4px,rgba(155,48,255,.08) 8px);}
+.deck-icon{font-size:24px;position:relative;z-index:1;}
+.deck-count{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted);white-space:nowrap;}
+.discard-pile{position:relative;flex-shrink:0;}
+.discard-label{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted);white-space:nowrap;}
+
+.card{width:66px;height:92px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5px 4px;border:2px solid rgba(255,255,255,.15);box-shadow:3px 3px 9px rgba(0,0,0,.6);cursor:pointer;position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s;flex-shrink:0;user-select:none;}
+.card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.12) 0%,transparent 60%);border-radius:9px;}
+.card-corner{font-family:'Bangers',cursive;font-size:12px;line-height:1;text-shadow:1px 1px 3px rgba(0,0,0,.5);z-index:1;text-align:center;}
+.card-icon{font-size:24px;z-index:1;filter:drop-shadow(0 0 6px rgba(255,255,255,.3));}
+.card-corner-bot{font-family:'Bangers',cursive;font-size:12px;line-height:1;transform:rotate(180deg);z-index:1;text-shadow:1px 1px 3px rgba(0,0,0,.5);}
+.card.fire{background:linear-gradient(160deg,#7a1a00,#c93b0a);border-color:#ff6b3d;}
+.card.water{background:linear-gradient(160deg,#001f4a,#0a5c8c);border-color:#3db8ff;}
+.card.thunder{background:linear-gradient(160deg,#3d3000,#8a7000);border-color:#f5d000;}
+.card.wind{background:linear-gradient(160deg,#003a28,#006644);border-color:#00e5a0;}
+.card.shadow{background:linear-gradient(160deg,#1a003a,#4a0088);border-color:#b060ff;}
+.card.wild{background:linear-gradient(160deg,#1a1a1a,#2a2a2a);border-color:var(--gold);}
+
+.player-zone{flex-shrink:0;padding:5px 12px 8px;}
+.player-info{display:flex;align-items:center;gap:9px;margin-bottom:4px;}
+.player-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--water),var(--wind));display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid var(--water);box-shadow:0 0 9px rgba(28,184,255,.4);}
+.player-name-lbl{font-family:'Bangers',cursive;font-size:16px;letter-spacing:2px;}
+.hand-scroll{overflow-x:auto;overflow-y:hidden;padding-bottom:3px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.player-hand{display:flex;gap:6px;padding:2px;width:max-content;}
+.player-hand .card{width:58px;height:82px;}
+.player-hand .card:hover{transform:translateY(-13px) scale(1.06);box-shadow:0 13px 28px rgba(0,0,0,.8);z-index:10;}
+.player-hand .card.playable{outline:2px solid rgba(255,215,0,.85);outline-offset:2px;}
+.player-hand .card.not-playable{opacity:.38;cursor:not-allowed;}
+
+.log-bar{padding:3px 12px;font-size:11px;color:var(--muted);text-align:center;flex-shrink:0;min-height:20px;background:rgba(0,0,0,.3);}
+
+.win-title{font-family:'Bangers',cursive;font-size:clamp(46px,12vw,94px);letter-spacing:6px;animation:pulse-logo 2s ease-in-out infinite;}
+.win-title.win{background:linear-gradient(135deg,var(--gold),var(--wind));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.win-title.lose{background:linear-gradient(135deg,var(--fire),var(--shadow));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.win-msg{color:var(--muted);font-size:14px;line-height:1.8;}
+
+.overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.8);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .3s;}
+.overlay.show{opacity:1;pointer-events:all;}
+.cp-box{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:20px 26px;text-align:center;}
+.cp-title{font-family:'Bangers',cursive;font-size:20px;letter-spacing:3px;margin-bottom:13px;color:var(--gold);}
+.cp-options{display:flex;gap:12px;justify-content:center;}
+.cp-btn{width:55px;height:55px;border-radius:50%;border:3px solid rgba(255,255,255,.2);cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;transition:transform .15s,border-color .15s;}
+.cp-btn:hover{transform:scale(1.15);border-color:white;}
+.cp-fire{background:linear-gradient(135deg,#7a1a00,#c93b0a);}
+.cp-water{background:linear-gradient(135deg,#001f4a,#0a5c8c);}
+.cp-thunder{background:linear-gradient(135deg,#3d3000,#8a7000);}
+.cp-wind{background:linear-gradient(135deg,#003a28,#006644);}
+
+#msg-overlay{z-index:100;}
+.msg-box{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:24px 32px;text-align:center;max-width:310px;transform:scale(.85);transition:transform .3s;box-shadow:0 20px 60px rgba(0,0,0,.8);}
+.overlay.show .msg-box{transform:scale(1);}
+.msg-icon{font-size:44px;margin-bottom:7px;}
+.msg-title{font-family:'Bangers',cursive;font-size:26px;letter-spacing:3px;margin-bottom:5px;}
+.msg-body{font-size:12px;color:var(--muted);line-height:1.6;}
+.msg-btn{font-family:'Bangers',cursive;font-size:17px;letter-spacing:2px;padding:8px 26px;border-radius:28px;border:none;background:linear-gradient(135deg,#ff4d1c,#f5d000);color:#000;cursor:pointer;margin-top:13px;transition:transform .15s;}
+.msg-btn:hover{transform:scale(1.05);}
+</style>
+
+</head>  
+<body>  <!-- MENU -->  <div id="s-menu" class="screen">  
+  <div class="logo">IUGO</div>  
+  <div class="logo-sub">Jogo de Cartas Elementais</div>    <div class="preview-row">  
+    <div class="preview-card card fire"   ><div class="card-icon">🔥</div></div>  
+    <div class="preview-card card water"  ><div class="card-icon">💧</div></div>  
+    <div class="preview-card card thunder"><div class="card-icon">⚡</div></div>  
+    <div class="preview-card card wind"   ><div class="card-icon">🌪️</div></div>  
+    <div class="preview-card card shadow" ><div class="card-icon">🌑</div></div>  
+  </div>    <div class="config-panel">  
+    <div class="config-section">  
+      <div class="config-label">👥 NÚMERO DE JOGADORES</div>  
+      <div class="option-row" id="player-opts">  
+        <button class="opt-btn" onclick="selectOpt('players',1,this)">2 jogadores<br><small style="font-size:10px;letter-spacing:0">Você + 1 IA</small></button>  
+        <button class="opt-btn selected" onclick="selectOpt('players',2,this)">3 jogadores<br><small style="font-size:10px;letter-spacing:0">Você + 2 IAs</small></button>  
+        <button class="opt-btn" onclick="selectOpt('players',3,this)">4 jogadores<br><small style="font-size:10px;letter-spacing:0">Você + 3 IAs</small></button>  
+      </div>  
+      <div class="config-desc" id="player-desc">Você contra 2 oponentes IAs.</div>  
+    </div>  
+    <div class="config-section" id="diff-section">  
+      <div class="config-label">⚔️ DIFICULDADE DA IA</div>  
+      <div class="option-row" id="diff-opts">  
+        <button class="opt-btn" onclick="selectOpt('diff','easy',this)">🌿 FÁCIL</button>  
+        <button class="opt-btn selected" onclick="selectOpt('diff','medium',this)">⚡ MÉDIO</button>  
+        <button class="opt-btn" onclick="selectOpt('diff','hard',this)">🔥 DIFÍCIL</button>  
+      </div>  
+      <div class="config-desc" id="diff-desc">IA equilibrada — usa cartas especiais moderadamente.</div>  
+    </div>  
+  </div>  <button class="btn-start" onclick="startGame()">▶ JOGAR</button>
+
+  <div class="rules-toggle" onclick="toggleRules()">▸ Ver regras do jogo</div>  
+  <div class="rules-box" id="rules-box">  
+    <h3>⚔ COMO JOGAR</h3>  
+    Combine <span>elemento</span> ou <span>número</span> da carta do topo.<br>  
+    <span>⏭ Skip</span> — pula o próximo jogador<br>  
+    <span>🔄 Reverse</span> — inverte a ordem de turno<br>  
+    <span>➕ +2</span> — próximo compra 2 cartas<br>  
+    <span>🛡️ Defesa</span> — bloqueia próximo ataque<br>  
+    <span>🌀 Roubar</span> — rouba carta do próximo<br>  
+    <span>♻️ Swap</span> — troca sua mão com outro<br>  
+    <span>👁️ HEX</span> — amaldiçoa e pula o próximo<br>  
+    <span>🌈 Wild</span> — curinga, escolhe elemento<br>  
+    <span>💥 +4</span> — curinga, próximo compra 4<br>  
+    Com 1 carta, pressione <span>📣 IUGO!</span> ou tome penalidade.  
+  </div>  
+</div>  <!-- GAME -->  <div id="s-game" class="screen">  
+  <div class="top-bar">  
+    <div class="logo-sm">IUGO</div>  
+    <div class="turn-ind you" id="turn-ind">SEU TURNO</div>  
+    <button id="iugo-btn" onclick="callIugo()">📣 IUGO!</button>  
+  </div>  
+  <div class="arena">  
+    <div class="opponents-strip" id="opponents-strip"></div>  
+    <div class="table-zone">  
+      <div class="deck-pile" onclick="drawCard()" title="Comprar carta">  
+        <div class="deck-icon">🃏</div>  
+        <div class="deck-count" id="deck-count">— cartas</div>  
+      </div>  
+      <div class="discard-pile">  
+        <div class="discard-label">Descarte</div>  
+        <div id="top-card-display"></div>  
+      </div>  
+    </div>  
+    <div class="player-zone">  
+      <div class="player-info">  
+        <div class="player-avatar">⚔️</div>  
+        <div class="player-name-lbl">VOCÊ</div>  
+      </div>  
+      <div class="hand-scroll">  
+        <div class="player-hand" id="player-hand"></div>  
+      </div>  
+    </div>  
+  </div>  
+  <div class="log-bar" id="log-bar">Bem-vindo ao IUGO!</div>  
+</div>  <!-- WIN -->  <div id="s-win" class="screen">  
+  <div class="win-title" id="win-title">VITÓRIA!</div>  
+  <div class="win-msg" id="win-msg"></div>  
+  <button class="btn-start" onclick="startGame()">▶ JOGAR NOVAMENTE</button>  
+  <button class="btn-start btn-sec" onclick="showMenu()">☰ MENU</button>  
+</div>  <!-- Color Picker -->  <div class="overlay" id="color-picker">  
+  <div class="cp-box">  
+    <div class="cp-title">✦ ESCOLHA O ELEMENTO</div>  
+    <div class="cp-options">  
+      <div class="cp-btn cp-fire"    onclick="pickColor('fire')"   >🔥</div>  
+      <div class="cp-btn cp-water"   onclick="pickColor('water')"  >💧</div>  
+      <div class="cp-btn cp-thunder" onclick="pickColor('thunder')">⚡</div>  
+      <div class="cp-btn cp-wind"    onclick="pickColor('wind')"   >🌪️</div>  
+    </div>  
+  </div>  
+</div>  <!-- Message -->  <div class="overlay" id="msg-overlay">  
+  <div class="msg-box">  
+    <div class="msg-icon" id="msg-icon">⚡</div>  
+    <div class="msg-title" id="msg-title"></div>  
+    <div class="msg-body" id="msg-body"></div>  
+    <button class="msg-btn" onclick="closeMsg()">OK</button>  
+  </div>  
+</div>  <script>  
+// ════════════════════════════════════════════  
+//  IUGO — Multi-player card game engine  
+// ════════════════════════════════════════════  
+  
+const CFG = { players: 2, diff: 'medium' };  
+  
+const PLAYER_DESCS = {  
+  1: 'Duelo clássico — você contra 1 oponente IA.',  
+  2: 'Você contra 2 oponentes IAs.',  
+  3: 'Livre pra todos — você contra 3 oponentes IAs!'  
+};  
+const DIFF_DESCS = {  
+  easy:   'IA iniciante — joga de forma aleatória, raramente usa cartas especiais.',  
+  medium: 'IA equilibrada — usa cartas especiais com moderação.',  
+  hard:   'IA mestre — prioriza ataques, guarda curingas e te elimina primeiro!'  
+};  
+const DIFF_DELAYS = { easy: 1500, medium: 950, hard: 480 };  
+  
+function selectOpt(type, val, btn) {  
+  const g = type === 'players' ? 'player-opts'
